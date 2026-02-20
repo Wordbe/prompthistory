@@ -33,3 +33,8 @@ bin/
 # Debug
 *.log
 debug/
+
+# Claude Code local-only files
+.claude/settings.local.json
+.claude/*.local.*
+CLAUDE.local.md
