@@ -1,4 +1,4 @@
-.PHONY: build install uninstall clean help
+.PHONY: build install uninstall release-dry-run clean help
 
 BINARY_NAME := prompthistory
 BUILD_DIR := ./cmd/prompthistory
@@ -55,6 +55,11 @@ uninstall:
 	@echo "Removing $(BINARY_NAME) from $(INSTALL_DIR)..."
 	@rm -f $(INSTALL_DIR)/$(BINARY_NAME)
 	@echo "Done!"
+
+## release-dry-run: Test GoReleaser locally (no publish)
+release-dry-run:
+	@echo "Running GoReleaser dry run..."
+	@goreleaser release --snapshot --clean --skip=publish
 
 ## clean: Remove build artifacts
 clean:

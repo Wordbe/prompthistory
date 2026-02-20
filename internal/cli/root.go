@@ -60,6 +60,8 @@ Examples:
 	rootCmd.AddCommand(newSearchCmd())
 	rootCmd.AddCommand(newExportCmd())
 	rootCmd.AddCommand(newStatsCmd())
+	rootCmd.AddCommand(newSummaryCmd())
+	rootCmd.AddCommand(newUpdateCmd())
 	rootCmd.AddCommand(&cobra.Command{
 		Use:   "version",
 		Short: "Print the version number",

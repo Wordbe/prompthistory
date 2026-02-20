@@ -27,6 +27,91 @@ check_go() {
     command -v go &> /dev/null
 }
 
+# Detect platform for binary download
+detect_platform() {
+    local os arch
+    os=$(uname -s | tr '[:upper:]' '[:lower:]')
+    arch=$(uname -m)
+
+    case "$arch" in
+        x86_64|amd64) arch="amd64" ;;
+        aarch64|arm64) arch="arm64" ;;
+        *) return 1 ;;
+    esac
+
+    case "$os" in
+        darwin|linux) ;;
+        *) return 1 ;;
+    esac
+
+    echo "${os}-${arch}"
+}
+
+# Download pre-built binary from GitHub Releases
+download_binary() {
+    local platform
+    platform=$(detect_platform) || return 1
+
+    info "Detecting platform: $platform"
+
+    # Check for curl or wget
+    local download_cmd=""
+    if command -v curl &> /dev/null; then
+        download_cmd="curl"
+    elif command -v wget &> /dev/null; then
+        download_cmd="wget"
+    else
+        warn "Neither curl nor wget found, skipping binary download"
+        return 1
+    fi
+
+    # Get latest release tag
+    info "Checking latest release..."
+    local release_url="https://api.github.com/repos/${REPO}/releases/latest"
+    local tag_name=""
+
+    if [[ "$download_cmd" == "curl" ]]; then
+        tag_name=$(curl -fsSL "$release_url" 2>/dev/null | grep '"tag_name"' | head -1 | sed 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/')
+    else
+        tag_name=$(wget -qO- "$release_url" 2>/dev/null | grep '"tag_name"' | head -1 | sed 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/')
+    fi
+
+    if [[ -z "$tag_name" ]]; then
+        warn "No releases found, falling back to source install"
+        return 1
+    fi
+
+    info "Latest version: $tag_name"
+
+    local asset_name="prompthistory-${platform}"
+    local download_url="https://github.com/${REPO}/releases/download/${tag_name}/${asset_name}"
+
+    info "Downloading ${asset_name}..."
+
+    mkdir -p "$INSTALL_DIR"
+    local tmp_file
+    tmp_file=$(mktemp)
+    trap "rm -f $tmp_file" RETURN
+
+    if [[ "$download_cmd" == "curl" ]]; then
+        if ! curl -fSL --progress-bar -o "$tmp_file" "$download_url" 2>/dev/null; then
+            warn "Binary download failed, falling back to source install"
+            return 1
+        fi
+    else
+        if ! wget -q --show-progress -O "$tmp_file" "$download_url" 2>/dev/null; then
+            warn "Binary download failed, falling back to source install"
+            return 1
+        fi
+    fi
+
+    mv "$tmp_file" "$INSTALL_DIR/$BINARY"
+    chmod +x "$INSTALL_DIR/$BINARY"
+
+    success "Installed $tag_name to $INSTALL_DIR/$BINARY"
+    return 0
+}
+
 # Check if we're in the repo directory
 is_local_repo() {
     [[ -f "go.mod" ]] && grep -q "prompthistory" go.mod 2>/dev/null
@@ -155,9 +240,11 @@ main() {
     echo -e "  ${CYAN}╚═══════════════════════════════════════╝${NC}"
     echo ""
 
-    # Check installation method
+    # Check installation method (priority: local build > binary download > go install > source clone)
     if is_local_repo; then
         install_local
+    elif download_binary; then
+        : # Success via binary download
     elif check_go && install_with_go; then
         : # Success via go install
     else

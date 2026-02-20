@@ -1,0 +1,40 @@
+version: 2
+
+builds:
+  - main: ./cmd/prompthistory
+    binary: "prompthistory-{{ .Os }}-{{ .Arch }}"
+    no_unique_dist_dir: true
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w
+      - -X github.com/anthropics/prompthistory/internal/cli.Version={{ .Version }}
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - format: binary
+
+checksum:
+  name_template: "checksums.txt"
+
+release:
+  github:
+    owner: anthropics
+    name: prompthistory
+  draft: false
+  prerelease: auto
+  name_template: "{{ .Tag }}"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^ci:"
+      - "^chore:"

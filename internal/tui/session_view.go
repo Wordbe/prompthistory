@@ -281,7 +281,7 @@ func wrapText(text string, width int) string {
 			// Simple word wrap
 			words := strings.Fields(line)
 			lineLen := 0
-			for j, word := range words {
+			for _, word := range words {
 				if lineLen+len(word)+1 > width && lineLen > 0 {
 					result.WriteString("\n")
 					lineLen = 0

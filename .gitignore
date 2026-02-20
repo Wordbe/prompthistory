@@ -1,5 +1,5 @@
 # Binaries
-prompthistory
+/prompthistory
 *.exe
 *.exe~
 *.dll
